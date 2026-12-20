@@ -1,0 +1,26 @@
+# Dipendenze
+node_modules/
+venv/
+.venv/
+__pycache__/
+
+# Build
+dist/
+build/
+.next/
+coverage/
+
+# Ambiente e segreti
+.env
+.env.*
+!.env.example
+
+# Claude Code (impostazioni personali)
+.claude/settings.local.json
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
