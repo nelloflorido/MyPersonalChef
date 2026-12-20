@@ -7,27 +7,28 @@ Fase iniziale: stack scelto, codice applicativo non ancora creato.
 
 ## Stack
 - Frontend: Angular (standalone components, signals) in `src/frontend`
-- Backend: NestJS (TypeScript) in `src/backend`
-- Database: MongoDB con Mongoose
-- Test: Jest/runner Angular per unit, supertest per API, Playwright per e2e
+- Backend: Java 25 + Spring Boot 4 (Maven) in `src/backend`
+- Database: MongoDB con Spring Data MongoDB
+- Contratto API: spec OpenAPI generata da springdoc (`/v3/api-docs`)
+- Test: JUnit 5 + Mockito + Testcontainers (backend), runner Angular (frontend), Playwright (e2e)
 
 ## Struttura cartelle
 - `src/frontend/` — app Angular
-- `src/backend/` — API NestJS
+- `src/backend/` — API Spring Boot
 - `tests/e2e/` — test end-to-end Playwright (i test unitari stanno accanto al codice)
 - `docs/` — documentazione, requisiti, decisioni architetturali (`docs/adr/`)
 - `.claude/` — configurazione di Claude Code (settings, sottoagenti, skill)
 - `.mcp.json` — server MCP condivisi del progetto
 
 ## Comandi
-_Da compilare dopo la creazione dei progetti Angular e NestJS_ (install, dev, build, test, lint).
+_Da compilare dopo la creazione dei progetti Angular e Spring Boot_ (install, dev, build, test, lint).
 
 ## Sottoagenti (`.claude/agents/`)
 | Agente | Compito |
 |---|---|
 | `architetto` | Piano della feature, contratto API, task per agente (sola lettura) |
-| `mongodb-data` | Schemi Mongoose, indici, seed, query |
-| `nestjs-backend` | Moduli, controller, servizi, DTO, auth |
+| `mongodb-data` | Documenti Spring Data, indici, seed, query |
+| `springboot-backend` | Controller, service, DTO, sicurezza, pagamenti |
 | `angular-frontend` | Componenti, pagine, routing, form |
 | `test-engineer` | Unit, API ed e2e test |
 | `code-reviewer` | Review di correttezza e convenzioni (sola lettura) |
@@ -38,7 +39,7 @@ Flusso tipico: `/nuova-feature <descrizione>` → architetto → dati → backen
 ## Skill (`.claude/skills/`)
 - `nuova-feature`: orchestrazione completa di una funzionalità
 - `angular-component`: nuovo componente/pagina/servizio Angular
-- `nestjs-module`: nuovo modulo di dominio NestJS
+- `spring-module`: nuovo modulo di dominio Spring Boot
 - `api-contract`: allineamento DTO backend ↔ modelli frontend
 - `commit-pr`: commit e PR secondo le convenzioni
 

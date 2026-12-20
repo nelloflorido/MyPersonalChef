@@ -3,18 +3,16 @@
 **Stato**: accettato (dicembre 2026)
 
 ## Contesto
-Serve uno stack per la webapp di prenotazione di chef privati. Preferenze: Angular per il frontend (anche come ripasso) e un database NoSQL.
+Serve uno stack per la webapp di prenotazione di chef privati. Preferenze: Angular per il frontend (anche come ripasso), Java con Spring Boot per il backend e un database NoSQL.
 
 ## Decisione
 - Frontend: Angular
-- Backend: NestJS (TypeScript)
-- Database: MongoDB con Mongoose
+- Backend: Java 25 + Spring Boot 4 (Maven)
+- Database: MongoDB con Spring Data MongoDB
 
-## Motivazioni
-- Un solo linguaggio (TypeScript) su frontend e backend.
-- NestJS ha moduli, dependency injection e decoratori molto simili ad Angular.
-- MongoDB si adatta bene a documenti come menù e profili chef; il supporto Mongoose in NestJS è maturo.
+## Alternative considerate
+- NestJS (TypeScript): un solo linguaggio e struttura simile ad Angular, scartato a favore di Spring Boot per maturità dell'ecosistema (sicurezza, transazioni, pagamenti) e spendibilità professionale.
 
 ## Conseguenze
-- Le prenotazioni richiedono attenzione alla concorrenza (indici unici o transazioni per evitare doppie prenotazioni).
-- I DTO del backend sono la fonte di verità del contratto API.
+- Due linguaggi (Java e TypeScript): il contratto API passa dalla spec OpenAPI generata da springdoc, da cui si generano i modelli TypeScript del frontend.
+- Le prenotazioni richiedono attenzione alla concorrenza (indici unici o transazioni MongoDB su replica set per evitare doppie prenotazioni).

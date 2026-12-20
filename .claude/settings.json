@@ -10,7 +10,9 @@
       "Bash(npm run test:*)",
       "Bash(npm test:*)",
       "Bash(npx ng generate:*)",
-      "Bash(npx nest generate:*)",
+      "Bash(./mvnw test:*)",
+      "Bash(./mvnw verify:*)",
+      "Bash(./mvnw spotless:*)",
       "mcp__angular-cli",
       "mcp__playwright"
     ],
