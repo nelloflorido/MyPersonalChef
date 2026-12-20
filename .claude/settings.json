@@ -5,11 +5,20 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git branch:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run test:*)",
+      "Bash(npm test:*)",
+      "Bash(npx ng generate:*)",
+      "Bash(npx nest generate:*)",
+      "mcp__angular-cli",
+      "mcp__playwright"
     ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)"
     ]
-  }
+  },
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["angular-cli", "mongodb", "playwright", "github"]
 }
