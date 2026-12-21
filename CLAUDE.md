@@ -48,6 +48,7 @@ Flusso tipico: `/nuova-feature <descrizione>` → architetto → dati → backen
 - `mongodb`: ispezione del DB locale in sola lettura (`MONGODB_URI`)
 - `playwright`: verifica delle pagine nel browser
 - `github`: issue e PR (richiede `GITHUB_PERSONAL_ACCESS_TOKEN` nell'ambiente)
+- `figma`: lettura e modifica dei design Figma (richiede autenticazione da `/mcp`)
 
 Le variabili vanno esportate nella shell prima di avviare Claude Code (vedi `.env.example`).
 
