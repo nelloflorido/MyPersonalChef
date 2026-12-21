@@ -48,12 +48,14 @@ Flusso tipico: `/nuova-feature <descrizione>` → architetto → dati → backen
 - `mongodb`: ispezione del DB locale in sola lettura (`MONGODB_URI`)
 - `playwright`: verifica delle pagine nel browser
 - `github`: issue e PR (richiede `GITHUB_PERSONAL_ACCESS_TOKEN` nell'ambiente)
+- `figma`: lettura e modifica dei design Figma (richiede autenticazione da `/mcp`)
 
 Le variabili vanno esportate nella shell prima di avviare Claude Code (vedi `.env.example`).
 
 ## Convenzioni
 - Lingua: documentazione e commit in italiano; codice (nomi di variabili, funzioni, commenti) in inglese.
 - Commit piccoli e focalizzati; messaggi chiari all'imperativo.
+- Branch: le pull request si aprono sempre verso `svil`, mai verso `main`.
 - Non committare segreti: usare `.env` (ignorato da git) e mantenere `.env.example` aggiornato.
 - Ogni nuova funzionalità deve avere test.
 
