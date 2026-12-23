@@ -3,7 +3,7 @@
 Webapp per prenotare uno chef privato per eventi privati.
 
 ## Stato del progetto
-Fase iniziale: stack scelto, codice applicativo non ancora creato.
+Fase iniziale: scaffolding di backend e frontend creato; implementata la registrazione/login (ruoli cliente e chef, admin da seed).
 
 ## Stack
 - Frontend: Angular (standalone components, signals) in `src/frontend`
@@ -21,7 +21,23 @@ Fase iniziale: stack scelto, codice applicativo non ancora creato.
 - `.mcp.json` — server MCP condivisi del progetto
 
 ## Comandi
-_Da compilare dopo la creazione dei progetti Angular e Spring Boot_ (install, dev, build, test, lint).
+Prerequisiti: Java 25, Node 22 (nvm), Docker (per Testcontainers), MongoDB locale per il dev.
+
+Backend (`src/backend`):
+- Dev: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (il profilo `dev` va attivato esplicitamente: chiavi JWT in memoria, cookie non Secure)
+- Test (serve Docker): `./mvnw verify`; una classe: `./mvnw test -Dtest=NomeClasse`
+- Build: `./mvnw -DskipTests package`
+- Swagger UI (`/swagger-ui.html`) e spec (`/v3/api-docs`) solo con profilo dev/test
+- In produzione: `JWT_PRIVATE_KEY` e `JWT_PUBLIC_KEY` obbligatorie
+
+Frontend (`src/frontend`):
+- Install: `npm ci` — Dev: `npm start` (http://localhost:4200, proxy `/api` → `localhost:8080`)
+- Build: `npm run build` — Test (Vitest): `npm test`
+- Lint: non ancora configurato
+
+E2E (`tests/e2e`, API mockate, avvia il dev server Angular):
+- Prima volta: `npm ci && npx playwright install chromium`
+- Esecuzione: `npx playwright test`
 
 ## Sottoagenti (`.claude/agents/`)
 | Agente | Compito |
