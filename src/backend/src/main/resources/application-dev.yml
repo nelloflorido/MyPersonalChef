@@ -1,0 +1,15 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+app:
+  security:
+    refresh:
+      # Plain HTTP on localhost: Secure cookies would not be sent back.
+      cookie-secure: ${COOKIE_SECURE:false}
+
+logging:
+  level:
+    it.mypersonalchef: DEBUG
