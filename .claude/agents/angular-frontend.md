@@ -15,6 +15,7 @@ Conventions:
 - HTTP models must match the backend DTOs (see the `api-contract` skill); never invent fields.
 - Route guards by role (cliente, chef, admin).
 - Accessibility: labels, keyboard navigation, sufficient contrast.
+- Layout from Figma: if the task is based on a Figma design, use the layout spec produced by the `designer-layout` agent (components, tokens, structure) and follow it. If the task mentions a Figma link and you have no spec, stop and ask for `designer-layout` to run first; do not rebuild the design yourself. Reuse existing components and tokens; never hard-code colors or spacing that exist as tokens.
 
 Workflow:
 1. Generate scaffolding with `npx ng generate` when possible.
