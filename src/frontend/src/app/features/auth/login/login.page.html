@@ -1,0 +1,42 @@
+<section class="form-page">
+  <h1>Accedi</h1>
+
+  @if (showRegisteredBanner()) {
+    <p class="alert alert-success" role="status">
+      Registrazione completata. Ora puoi accedere con le tue credenziali.
+    </p>
+  }
+
+  @if (submitError(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field" [class.has-error]="emailError()">
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email"
+             [attr.aria-invalid]="!!emailError()" [attr.aria-describedby]="emailError() ? 'email-error' : null" />
+      @if (emailError(); as message) {
+        <span class="field-error" id="email-error">{{ message }}</span>
+      }
+    </div>
+
+    <div class="field" [class.has-error]="passwordError()">
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="current-password"
+             [attr.aria-invalid]="!!passwordError()" [attr.aria-describedby]="passwordError() ? 'password-error' : null" />
+      @if (passwordError(); as message) {
+        <span class="field-error" id="password-error">{{ message }}</span>
+      }
+    </div>
+
+    <button type="submit" class="btn" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+      {{ submitting() ? 'Accesso in corso...' : 'Accedi' }}
+      @if (!submitting()) {
+        <app-icon name="chevron-right" [size]="20" />
+      }
+    </button>
+  </form>
+
+  <p class="switch">Non hai un account? <a routerLink="/registrazione">Registrati</a></p>
+</section>

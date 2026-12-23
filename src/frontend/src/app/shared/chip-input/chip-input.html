@@ -1,0 +1,23 @@
+<div class="chips" [class.invalid]="invalid()">
+  @for (chip of chips(); track chip; let i = $index) {
+    <span class="chip">
+      {{ chip }}
+      <button type="button" class="chip-remove" [disabled]="disabled()"
+              [attr.aria-label]="'Rimuovi ' + chip" (click)="remove(i)">
+        <app-icon name="close" [size]="16" />
+      </button>
+    </span>
+  }
+  <input
+    type="text"
+    [id]="inputId()"
+    [value]="draft()"
+    [disabled]="disabled()"
+    [placeholder]="placeholder()"
+    [attr.aria-describedby]="describedBy()"
+    [attr.aria-invalid]="invalid()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur()"
+  />
+</div>

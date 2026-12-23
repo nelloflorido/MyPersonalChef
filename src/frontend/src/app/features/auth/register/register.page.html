@@ -1,0 +1,150 @@
+<section class="form-page">
+  <h1>Registrati</h1>
+
+  @if (submitError(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset class="role-toggle">
+      <legend>Come vuoi usare MyPersonalChef?</legend>
+      <label>
+        <input class="visually-hidden" type="radio" name="role" value="CLIENTE"
+               [checked]="!isChef()" (change)="setRole('CLIENTE')" />
+        <span>Sono un cliente</span>
+      </label>
+      <label>
+        <input class="visually-hidden" type="radio" name="role" value="CHEF"
+               [checked]="isChef()" (change)="setRole('CHEF')" />
+        <span>Sono uno chef</span>
+      </label>
+    </fieldset>
+
+    <div class="form-row">
+      <div class="field" [class.has-error]="error('firstName', 'Nome')">
+        <label for="firstName">Nome</label>
+        <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name"
+               [attr.aria-invalid]="!!error('firstName', 'Nome')"
+               [attr.aria-describedby]="error('firstName', 'Nome') ? 'firstName-error' : null" />
+        @if (error('firstName', 'Nome'); as message) {
+          <span class="field-error" id="firstName-error">{{ message }}</span>
+        }
+      </div>
+
+      <div class="field" [class.has-error]="error('lastName', 'Cognome')">
+        <label for="lastName">Cognome</label>
+        <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name"
+               [attr.aria-invalid]="!!error('lastName', 'Cognome')"
+               [attr.aria-describedby]="error('lastName', 'Cognome') ? 'lastName-error' : null" />
+        @if (error('lastName', 'Cognome'); as message) {
+          <span class="field-error" id="lastName-error">{{ message }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="field" [class.has-error]="error('email', 'Email')">
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email"
+             [attr.aria-invalid]="!!error('email', 'Email')"
+             [attr.aria-describedby]="error('email', 'Email') ? 'email-error' : null" />
+      @if (error('email', 'Email'); as message) {
+        <span class="field-error" id="email-error">{{ message }}</span>
+      }
+    </div>
+
+    <div class="field" [class.has-error]="error('password', 'Password')">
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password"
+             [attr.aria-invalid]="!!error('password', 'Password')"
+             [attr.aria-describedby]="error('password', 'Password') ? 'password-hint password-error' : 'password-hint'" />
+      <span class="field-hint" id="password-hint">Almeno 10 caratteri, con una lettera e un numero.</span>
+      @if (error('password', 'Password'); as message) {
+        <span class="field-error" id="password-error">{{ message }}</span>
+      }
+    </div>
+
+    <div class="field" [class.has-error]="error('confirmPassword', 'Conferma password')">
+      <label for="confirmPassword">Conferma password</label>
+      <input id="confirmPassword" type="password" formControlName="confirmPassword" autocomplete="new-password"
+             [attr.aria-invalid]="!!error('confirmPassword', 'Conferma password')"
+             [attr.aria-describedby]="error('confirmPassword', 'Conferma password') ? 'confirmPassword-error' : null" />
+      @if (error('confirmPassword', 'Conferma password'); as message) {
+        <span class="field-error" id="confirmPassword-error">{{ message }}</span>
+      }
+    </div>
+
+    @if (isChef()) {
+      <fieldset class="fieldset" formGroupName="chefProfile">
+        <legend class="section-title">Il tuo profilo da chef</legend>
+
+        <div class="field" [class.has-error]="error('chefProfile.displayName', 'Nome d\'arte')">
+          <label for="displayName">Nome d'arte</label>
+          <input id="displayName" type="text" formControlName="displayName"
+                 [attr.aria-invalid]="!!error('chefProfile.displayName', 'Nome d\'arte')"
+                 [attr.aria-describedby]="error('chefProfile.displayName', 'Nome d\'arte') ? 'displayName-error' : null" />
+          @if (error('chefProfile.displayName', 'Nome d\'arte'); as message) {
+            <span class="field-error" id="displayName-error">{{ message }}</span>
+          }
+        </div>
+
+        <div class="field" [class.has-error]="error('chefProfile.city', 'Città')">
+          <label for="city">Città</label>
+          <input id="city" type="text" formControlName="city" autocomplete="address-level2"
+                 [attr.aria-invalid]="!!error('chefProfile.city', 'Città')"
+                 [attr.aria-describedby]="error('chefProfile.city', 'Città') ? 'city-error' : null" />
+          @if (error('chefProfile.city', 'Città'); as message) {
+            <span class="field-error" id="city-error">{{ message }}</span>
+          }
+        </div>
+
+        <div class="field" [class.has-error]="error('chefProfile.bio', 'Bio')">
+          <label for="bio">Bio</label>
+          <textarea id="bio" formControlName="bio" rows="4"
+                    [attr.aria-invalid]="!!error('chefProfile.bio', 'Bio')"
+                    [attr.aria-describedby]="error('chefProfile.bio', 'Bio') ? 'bio-error' : null"></textarea>
+          @if (error('chefProfile.bio', 'Bio'); as message) {
+            <span class="field-error" id="bio-error">{{ message }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="cuisines">Tipi di cucina</label>
+          <app-chip-input
+            inputId="cuisines"
+            formControlName="cuisines"
+            placeholder="Es. italiana, vegana"
+            [maxItems]="10"
+            [maxLength]="50"
+            [invalid]="!!error('chefProfile.cuisines', 'Tipi di cucina')"
+            [describedBy]="error('chefProfile.cuisines', 'Tipi di cucina') ? 'cuisines-hint cuisines-error' : 'cuisines-hint'"
+          />
+          <span class="field-hint" id="cuisines-hint">Premi Invio o virgola per aggiungere un tipo di cucina (massimo 10, 50 caratteri ciascuno).</span>
+          @if (error('chefProfile.cuisines', 'Tipi di cucina'); as message) {
+            <span class="field-error" id="cuisines-error">{{ message }}</span>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div class="field">
+      <div class="checkbox">
+        <input id="privacyAccepted" type="checkbox" formControlName="privacyAccepted"
+               [attr.aria-invalid]="!!error('privacyAccepted', 'Privacy')"
+               [attr.aria-describedby]="error('privacyAccepted', 'Privacy') ? 'privacy-error' : null" />
+        <label for="privacyAccepted">Ho letto e accetto l'informativa sulla privacy.</label>
+      </div>
+      @if (error('privacyAccepted', 'Privacy'); as message) {
+        <span class="field-error" id="privacy-error">{{ message }}</span>
+      }
+    </div>
+
+    <button type="submit" class="btn" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+      {{ submitting() ? 'Registrazione in corso...' : 'Crea account' }}
+      @if (!submitting()) {
+        <app-icon name="chevron-right" [size]="20" />
+      }
+    </button>
+  </form>
+
+  <p class="switch">Hai già un account? <a routerLink="/login">Accedi</a></p>
+</section>
