@@ -29,12 +29,13 @@ _Da compilare dopo la creazione dei progetti Angular e Spring Boot_ (install, de
 | `architetto` | Piano della feature, contratto API, task per agente (sola lettura) |
 | `mongodb-data` | Documenti Spring Data, indici, seed, query |
 | `springboot-backend` | Controller, service, DTO, sicurezza, pagamenti |
+| `designer-layout` | Layout da Figma → specifica per il frontend (sola lettura) |
 | `angular-frontend` | Componenti, pagine, routing, form |
 | `test-engineer` | Unit, API ed e2e test |
 | `code-reviewer` | Review di correttezza e convenzioni (sola lettura) |
 | `security-reviewer` | Review di auth, pagamenti, dati personali (sola lettura) |
 
-Flusso tipico: `/nuova-feature <descrizione>` → architetto → dati → backend → contratto → frontend → test → review → commit/PR.
+Flusso tipico: `/nuova-feature <descrizione>` → architetto → dati → backend → contratto → designer-layout → frontend → test → review → commit/PR.
 
 ## Skill (`.claude/skills/`)
 - `nuova-feature`: orchestrazione completa di una funzionalità
