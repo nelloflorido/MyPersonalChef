@@ -10,7 +10,7 @@ async function fillCommon(page: Page) {
   await page.getByLabel('Ho letto e accetto l\'informativa sulla privacy.').check();
 }
 
-test('registrazione cliente -> /login con banner -> login -> home', async ({ page }) => {
+test('client registration -> /login with banner -> login -> home', async ({ page }) => {
   const state = await mockApi(page, { loginRole: 'CLIENTE' });
   await page.goto('/registrazione');
   await fillCommon(page);
@@ -30,7 +30,7 @@ test('registrazione cliente -> /login con banner -> login -> home', async ({ pag
   await expect(page.getByRole('heading', { name: 'Ciao Mario' })).toBeVisible();
 });
 
-test('registrazione chef con campi extra -> login -> /chef/dashboard', async ({ page }) => {
+test('chef registration with extra fields -> login -> /chef/dashboard', async ({ page }) => {
   const state = await mockApi(page, { loginRole: 'CHEF' });
   await page.goto('/registrazione');
   await page.getByText('Sono uno chef').click();
@@ -65,7 +65,7 @@ test('registrazione chef con campi extra -> login -> /chef/dashboard', async ({ 
   await expect(page.getByRole('heading', { name: 'Dashboard chef' })).toBeVisible();
 });
 
-test('credenziali errate mostrano un messaggio generico', async ({ page }) => {
+test('wrong credentials show a generic message', async ({ page }) => {
   await mockApi(page, { loginStatus: 401 });
   await page.goto('/login');
   await page.getByLabel('Email').fill('mario@example.com');
@@ -76,7 +76,7 @@ test('credenziali errate mostrano un messaggio generico', async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
 });
 
-test('email gia usata (409) mostrata sul campo email', async ({ page }) => {
+test('email already in use (409) is shown on the email field', async ({ page }) => {
   await mockApi(page, { registerStatus: 409 });
   await page.goto('/registrazione');
   await fillCommon(page);
@@ -87,7 +87,7 @@ test('email gia usata (409) mostrata sul campo email', async ({ page }) => {
   await expect(page).toHaveURL(/\/registrazione/);
 });
 
-test('validazione client: password debole e conferma diversa', async ({ page }) => {
+test('client validation: weak password and mismatched confirmation', async ({ page }) => {
   const state = await mockApi(page);
   await page.goto('/registrazione');
   await page.getByLabel('Password', { exact: true }).fill('corta1');
@@ -99,7 +99,7 @@ test('validazione client: password debole e conferma diversa', async ({ page }) 
   expect(state.registerBodies).toHaveLength(0);
 });
 
-test('un cliente che apre /chef/dashboard viene reindirizzato a /', async ({ page }) => {
+test('a client opening /chef/dashboard is redirected to /', async ({ page }) => {
   await mockApi(page, { loginRole: 'CLIENTE' });
   await page.goto('/login');
   await page.getByLabel('Email').fill('mario@example.com');
@@ -112,13 +112,13 @@ test('un cliente che apre /chef/dashboard viene reindirizzato a /', async ({ pag
   await expect(page.getByRole('heading', { name: 'Dashboard chef' })).toHaveCount(0);
 });
 
-test('anonimo su / va a /login con returnUrl', async ({ page }) => {
+test('anonymous user on / goes to /login with returnUrl', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2F$/);
 });
 
-test('anonimo su /chef/dashboard va a /login con returnUrl e dopo il login ritorna li', async ({ page }) => {
+test('anonymous user on /chef/dashboard goes to /login with returnUrl and returns there after login', async ({ page }) => {
   await mockApi(page, { loginRole: 'CHEF' });
   await page.goto('/chef/dashboard');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fchef%2Fdashboard$/);
@@ -128,7 +128,7 @@ test('anonimo su /chef/dashboard va a /login con returnUrl e dopo il login ritor
   await expect(page).toHaveURL(/\/chef\/dashboard$/);
 });
 
-test('returnUrl malevolo (//evil.com) viene ignorato dopo il login', async ({ page }) => {
+test('malicious returnUrl (//evil.com) is ignored after login', async ({ page }) => {
   await mockApi(page, { loginRole: 'CLIENTE' });
   await page.goto('/login?returnUrl=%2F%2Fevil.com');
   await page.getByLabel('Email').fill('mario@example.com');
@@ -137,7 +137,7 @@ test('returnUrl malevolo (//evil.com) viene ignorato dopo il login', async ({ pa
   await expect(page).toHaveURL(/localhost:4200\/$/);
 });
 
-test('un admin dopo il login arriva su /admin senza loop di redirect', async ({ page }) => {
+test('an admin after login lands on /admin without redirect loops', async ({ page }) => {
   await mockApi(page, { loginRole: 'ADMIN' });
   await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.com');

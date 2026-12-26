@@ -76,4 +76,37 @@ class RateLimitIntegrationTest extends AbstractIntegrationTest {
             assertThat(mvc.perform(post("/api/auth/refresh")).andReturn().getResponse().getStatus()).isEqualTo(401);
         }
     }
+
+    @Test
+    void pathVariantsAndMethodsDoNotBypassTheLimit() throws Exception {
+        String body = "{\"email\":\"x@example.com\",\"password\":\"Password123x\"}";
+        for (int i = 0; i < 3; i++) {
+            assertThat(login().getResponse().getStatus()).isEqualTo(401);
+        }
+        // Variants either are counted/limited (429) or do not reach the login handler at all (4xx routing
+        // errors or a firewall rejection); none may answer like the login endpoint (401/200/400).
+        for (String path : new String[] {"//api/auth/login", "/api/auth/login;jsessionid=x", "/api/auth/login/",
+                "/api/auth/LOGIN", "/api/auth/%6cogin", "/api/auth/./login", "/api/auth//login"}) {
+            int status;
+            try {
+                // requestURI set verbatim: java.net.URI would read a leading "//" as an authority.
+                status = mvc.perform(post("/api/auth/login").with(req -> {
+                    req.setRequestURI(path);
+                    req.setRemoteAddr(ip);
+                    return req;
+                }).contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getStatus();
+            } catch (jakarta.servlet.ServletException e) {
+                continue; // rejected by the HTTP firewall
+            }
+            assertThat(status).as(path).isIn(429, 404, 405, 400); // 400 = HTTP firewall rejection (the body itself is valid)
+        }
+        // GET is not limited (and not routed to login) and must not consume the quota of POST.
+        int get = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/auth/login").with(req -> {
+                    req.setRemoteAddr(ip);
+                    return req;
+                })).andReturn().getResponse().getStatus();
+        assertThat(get).isIn(404, 405);
+        assertThat(login().getResponse().getStatus()).isEqualTo(429);
+    }
 }

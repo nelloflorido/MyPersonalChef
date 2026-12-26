@@ -93,11 +93,18 @@ public class AuthService {
             throw new TooManyRequestsException("Too many failed attempts. Please try again later.",
                     Duration.between(now, user.getLockedUntil()));
         }
+        // Atomic reservation BEFORE the slow bcrypt comparison: parallel requests cannot bypass the lock.
+        LoginAttemptService.Reservation reservation = loginAttempts.reserveAttempt(user.getId());
+        if (!reservation.allowed()) {
+            throw new TooManyRequestsException("Too many failed attempts. Please try again later.",
+                    reservation.retryAfter());
+        }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            loginAttempts.recordFailure(user.getId());
+            loginAttempts.recordFailure(user.getId(), reservation.attempt());
             throw new InvalidCredentialsException();
         }
         if (!user.isEnabled()) {
+            loginAttempts.resetAttempts(user.getId());
             throw new AccountDisabledException();
         }
 

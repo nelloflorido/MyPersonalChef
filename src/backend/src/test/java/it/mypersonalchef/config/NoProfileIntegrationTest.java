@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import it.mypersonalchef.auth.RefreshCookies;
 import it.mypersonalchef.auth.RefreshToken;
 import it.mypersonalchef.user.User;
 import java.security.KeyPair;
@@ -30,7 +31,10 @@ import org.testcontainers.mongodb.MongoDBContainer;
  * Runs with NO active profile (as in production): indexes must exist, the refresh cookie must be Secure,
  * springdoc must be off, and missing JWT keys must fail the startup.
  */
-@SpringBootTest(properties = {"app.rate-limit.enabled=false"})
+@SpringBootTest(properties = {"app.rate-limit.enabled=false",
+        // Shell independence: inline properties outrank environment variables, so an exported
+        // SPRING_PROFILES_ACTIVE / COOKIE_SECURE cannot change what this test verifies.
+        "spring.profiles.active=", "COOKIE_SECURE=true"})
 @AutoConfigureMockMvc
 class NoProfileIntegrationTest {
 
@@ -102,6 +106,30 @@ class NoProfileIntegrationTest {
             int status = mvc.perform(get(path)).andReturn().getResponse().getStatus();
             assertThat(status).as(path).isIn(401, 404);
         }
+    }
+
+    @Test
+    void insecureRefreshCookieOutsideDevAndTestFailsTheStartup() {
+        AppProperties props = new AppProperties("2026-01",
+                new AppProperties.Security(null, new AppProperties.Refresh(Duration.ofDays(7), false), null, null),
+                null);
+        for (String profile : new String[] {null, "prod"}) {
+            MockEnvironment environment = new MockEnvironment();
+            if (profile != null) {
+                environment.setActiveProfiles(profile);
+            }
+            assertThatThrownBy(() -> new RefreshCookies(props, environment))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        for (String profile : new String[] {"dev", "test"}) {
+            MockEnvironment environment = new MockEnvironment();
+            environment.setActiveProfiles(profile);
+            assertThat(new RefreshCookies(props, environment).clear()).doesNotContain("Secure");
+        }
+        AppProperties secure = new AppProperties("2026-01",
+                new AppProperties.Security(null, new AppProperties.Refresh(Duration.ofDays(7), true), null, null),
+                null);
+        assertThat(new RefreshCookies(secure, new MockEnvironment()).clear()).contains("Secure");
     }
 
     @Test

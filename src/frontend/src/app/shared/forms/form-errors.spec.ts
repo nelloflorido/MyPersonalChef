@@ -1,5 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
-import { errorMessage, matchValidator, passwordStrengthValidator } from './form-errors';
+import { errorMessage, matchValidator, notBlankValidator, passwordStrengthValidator } from './form-errors';
 
 describe('passwordStrengthValidator', () => {
   const check = (v: string | null) => passwordStrengthValidator(new FormControl(v));
@@ -22,6 +22,33 @@ describe('passwordStrengthValidator', () => {
   });
   it('rejects without letter', () => {
     expect(check('1234567890')).toEqual({ passwordStrength: true });
+  });
+});
+
+describe('notBlankValidator', () => {
+  const check = (v: unknown) => notBlankValidator(new FormControl(v));
+
+  it('rejects whitespace-only strings', () => {
+    expect(check('   ')).toEqual({ notBlank: true });
+    expect(check('\t\n')).toEqual({ notBlank: true });
+  });
+  it('accepts empty (required handles it), text and arrays', () => {
+    expect(check('')).toBeNull();
+    expect(check(null)).toBeNull();
+    expect(check(' a ')).toBeNull();
+    expect(check([])).toBeNull();
+  });
+  it('has an Italian message', () => {
+    const c = new FormControl('  ');
+    c.markAsTouched();
+    c.setErrors({ notBlank: true });
+    expect(errorMessage(c, 'Nome')).toBe('Nome: non può contenere solo spazi.');
+  });
+  it('maxlength message on arrays does not say characters', () => {
+    const c = new FormControl(['a', 'b']);
+    c.markAsTouched();
+    c.setErrors({ maxlength: { requiredLength: 1, actualLength: 2 } });
+    expect(errorMessage(c, 'Cucine')).toBe('Cucine: massimo 1 elementi.');
   });
 });
 

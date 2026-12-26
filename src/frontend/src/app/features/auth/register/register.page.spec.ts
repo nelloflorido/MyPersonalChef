@@ -94,6 +94,7 @@ describe('createRegisterForm', () => {
     expect(findControl(f, 'chefProfile.city')).toBe(f.controls.chefProfile.controls.city);
     expect(findControl(f, 'email')).toBe(f.controls.email);
     expect(findControl(f, 'unknown.field')).toBeNull();
+    expect(findControl(f, 'chefProfile.cuisines[0]')).toBe(f.controls.chefProfile.controls.cuisines);
   });
 });
 
@@ -225,7 +226,7 @@ describe('RegisterPage', () => {
     );
     f.detectChanges();
     expect(f.nativeElement.querySelector('.alert-error').textContent).toContain(
-      'chefProfile is required',
+      'Alcuni dati inseriti non sono validi',
     );
   });
 
@@ -238,7 +239,7 @@ describe('RegisterPage', () => {
       { status: 400, statusText: 'B' },
     );
     f.detectChanges();
-    expect(f.nativeElement.querySelector('.alert-error').textContent).toContain('Campo ignoto');
+    expect(f.nativeElement.querySelector('.alert-error').textContent).toContain('Alcuni dati inseriti non sono validi');
   });
 
   it('400 without errors shows detail', () => {

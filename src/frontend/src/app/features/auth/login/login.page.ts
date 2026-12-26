@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { LIMITS, PASSWORD_MAX_BYTES, errorMessage, maxBytesValidator } from '../../../shared/forms/form-errors';
+import { LIMITS, errorMessage, maxBytesValidator } from '../../../shared/forms/form-errors';
 import { IconComponent } from '../../../shared/icon/icon';
 
 /** Maps a login HTTP status to the Italian message shown to the user. */
@@ -56,7 +56,7 @@ export class LoginPage {
       validators: [
         Validators.required,
         Validators.maxLength(LIMITS.password),
-        maxBytesValidator(PASSWORD_MAX_BYTES),
+        maxBytesValidator(LIMITS.password),
       ],
     }),
   });

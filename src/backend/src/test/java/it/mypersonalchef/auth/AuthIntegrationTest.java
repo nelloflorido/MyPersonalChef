@@ -573,6 +573,138 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+
+    // ---------- Bearer token ignored on /api/auth/** ----------
+
+    private String expiredAccessToken() {
+        String id = mongo.findAll(User.class).getFirst().getId();
+        return encode(id, "CLIENTE", "mypersonalchef", Instant.now().minusSeconds(3600),
+                Instant.now().minusSeconds(1800));
+    }
+
+    @Test
+    void refreshAndLogoutWorkWithExpiredOrInvalidBearerToken() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        String refreshToken = cookieValue(login("mario@example.com", VALID_PASSWORD));
+        String expired = expiredAccessToken();
+
+        MvcResult refreshed = mvc.perform(post("/api/auth/refresh")
+                .header("Authorization", "Bearer " + expired)
+                .cookie(new Cookie("refresh_token", refreshToken))).andReturn();
+        assertThat(refreshed.getResponse().getStatus()).isEqualTo(200);
+        String next = cookieValue(refreshed);
+
+        MvcResult garbage = mvc.perform(post("/api/auth/refresh")
+                .header("Authorization", "Bearer not.a.jwt")
+                .cookie(new Cookie("refresh_token", next))).andReturn();
+        assertThat(garbage.getResponse().getStatus()).isEqualTo(200);
+        String last = cookieValue(garbage);
+
+        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + expired)
+                        .cookie(new Cookie("refresh_token", last)))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
+        assertThat(refresh(last).getResponse().getStatus()).isEqualTo(401);
+    }
+
+    @Test
+    void loginAndRegisterAreNotRejectedBecauseOfAnExpiredBearerToken() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        String expired = expiredAccessToken();
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + expired)
+                        .content("{\"email\":\"mario@example.com\",\"password\":\"%s\"}".formatted(VALID_PASSWORD)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + expired)
+                        .content(registerJson("new@example.com", VALID_PASSWORD, "CLIENTE", true, null)))
+                .andExpect(status().isCreated());
+        // Protected endpoints still reject it.
+        mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- atomic login-attempt reservation ----------
+
+    @Autowired
+    private LoginAttemptService loginAttemptService;
+
+    private List<Integer> parallelLogins(int n, String password) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<Future<Integer>> futures = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return login("mario@example.com", password).getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            List<Integer> statuses = new java.util.ArrayList<>();
+            for (Future<Integer> f : futures) {
+                statuses.add(f.get());
+            }
+            return statuses;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void parallelWrongLoginsLetAtMostMaxFailedAttemptsReachThePasswordComparison() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        List<Integer> statuses = parallelLogins(20, "Wrong-password1");
+
+        // 401 = reached the password comparison; 429 = refused before bcrypt.
+        assertThat(statuses).allMatch(s -> s == 401 || s == 429);
+        assertThat(statuses.stream().filter(s -> s == 401).count()).isEqualTo(5);
+        assertThat(statuses.stream().filter(s -> s == 429).count()).isEqualTo(15);
+        User user = mongo.findOne(new Query(), User.class);
+        assertThat(user.getLockedUntil()).isAfter(Instant.now());
+        assertThat(login("mario@example.com", VALID_PASSWORD).getResponse().getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void fourConcurrentFailuresDoNotLockAndTheFifthDoes() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        assertThat(parallelLogins(4, "Wrong-password1")).containsOnly(401);
+        User user = mongo.findOne(new Query(), User.class);
+        assertThat(user.getFailedLoginAttempts()).isEqualTo(4);
+        assertThat(user.getLockedUntil()).isNull();
+
+        assertThat(login("mario@example.com", "Wrong-password1").getResponse().getStatus()).isEqualTo(401);
+        user = mongo.findOne(new Query(), User.class);
+        assertThat(user.getLockedUntil()).isAfter(Instant.now());
+        assertThat(user.getFailedLoginAttempts()).isZero();
+    }
+
+    @Test
+    void recordSuccessNeverClearsALockSetByConcurrentFailures() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        String id = mongo.findAll(User.class).getFirst().getId();
+        Instant lockedUntil = Instant.now().plus(Duration.ofMinutes(10));
+        mongo.updateFirst(new Query(), new org.springframework.data.mongodb.core.query.Update()
+                .set("lockedUntil", lockedUntil).set("failedLoginAttempts", 2), User.class);
+
+        loginAttemptService.recordSuccess(id);
+
+        User user = mongo.findOne(new Query(), User.class);
+        assertThat(user.getLockedUntil()).isNotNull().isAfter(Instant.now());
+        assertThat(user.getFailedLoginAttempts()).isEqualTo(2);
+    }
+
+    @Test
+    void atomicLoginAttemptUpdatesBumpVersionAndUpdatedAt() throws Exception {
+        register("mario@example.com", "CLIENTE");
+        User before = mongo.findOne(new Query(), User.class);
+        Thread.sleep(20);
+        login("mario@example.com", "Wrong-password1");
+        User after = mongo.findOne(new Query(), User.class);
+        assertThat(after.getVersion()).isGreaterThan(before.getVersion());
+        assertThat(after.getUpdatedAt()).isAfter(before.getUpdatedAt());
+    }
+
     // ---------- indexes ----------
 
     @Test

@@ -13,10 +13,13 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Stateless JWT resource server. CSRF is disabled on purpose: the API authenticates with a Bearer
@@ -43,6 +46,7 @@ public class SecurityConfig {
                     auth.anyRequest().authenticated();
                 })
                 .oauth2ResourceServer(oauth -> oauth
+                        .bearerTokenResolver(authEndpointsIgnoringBearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint(ProblemDetailSecurityHandlers.authenticationEntryPoint())
                         .accessDeniedHandler(ProblemDetailSecurityHandlers.accessDeniedHandler()))
@@ -50,6 +54,19 @@ public class SecurityConfig {
                         .authenticationEntryPoint(ProblemDetailSecurityHandlers.authenticationEntryPoint())
                         .accessDeniedHandler(ProblemDetailSecurityHandlers.accessDeniedHandler()));
         return http.build();
+    }
+
+    /**
+     * The public /api/auth/** endpoints (login, register, refresh, logout) never look at the Authorization
+     * header: otherwise an expired access token would be rejected with 401 before reaching the controller,
+     * which would break the silent refresh.
+     */
+    static BearerTokenResolver authEndpointsIgnoringBearerTokenResolver() {
+        DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
+        return request -> {
+            String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+            return path.equals("/api/auth") || path.startsWith("/api/auth/") ? null : delegate.resolve(request);
+        };
     }
 
     /** Maps the "role" claim to a ROLE_* authority. */

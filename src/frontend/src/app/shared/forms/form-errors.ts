@@ -13,9 +13,7 @@ export function passwordStrengthValidator(control: AbstractControl): ValidationE
     : { passwordStrength: true };
 }
 
-export const PASSWORD_MAX_BYTES = 72;
-
-/** Password must fit in 72 UTF-8 bytes (bcrypt limit). */
+/** Value must fit in `maxBytes` UTF-8 bytes (bcrypt limit for passwords). */
 export function maxBytesValidator(maxBytes: number) {
   return (control: AbstractControl): ValidationErrors | null => {
     const bytes = new TextEncoder().encode(String(control.value ?? '')).length;
@@ -34,6 +32,14 @@ export const LIMITS = {
   cuisinesMaxItems: 10,
   cuisineMaxLength: 50,
 } as const;
+
+/** Rejects values made only of whitespace (strings only; arrays are ignored). */
+export function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  return typeof value === 'string' && value.length > 0 && value.trim().length === 0
+    ? { notBlank: true }
+    : null;
+}
 
 /** Checkbox that must be ticked. Reports `requiredTrue` (Validators.requiredTrue reports `required`). */
 export function mustBeTrueValidator(control: AbstractControl): ValidationErrors | null {
@@ -70,6 +76,9 @@ export function errorMessage(control: AbstractControl | null, label: string): st
   if (errors['required']) {
     return `${label}: campo obbligatorio.`;
   }
+  if (errors['notBlank']) {
+    return `${label}: non può contenere solo spazi.`;
+  }
   if (errors['email']) {
     return 'Inserisci un indirizzo email valido.';
   }
@@ -83,7 +92,10 @@ export function errorMessage(control: AbstractControl | null, label: string): st
     return 'Devi accettare l\'informativa sulla privacy per continuare.';
   }
   if (errors['maxlength']) {
-    return `${label}: massimo ${errors['maxlength'].requiredLength} caratteri.`;
+    const max = errors['maxlength'].requiredLength;
+    return Array.isArray(control.value)
+      ? `${label}: massimo ${max} elementi.`
+      : `${label}: massimo ${max} caratteri.`;
   }
   return `${label}: valore non valido.`;
 }

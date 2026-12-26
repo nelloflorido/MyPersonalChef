@@ -2,6 +2,8 @@ package it.mypersonalchef.auth;
 
 import it.mypersonalchef.config.AppProperties;
 import java.time.Duration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
@@ -14,8 +16,12 @@ public class RefreshCookies {
 
     private final boolean secure;
 
-    public RefreshCookies(AppProperties props) {
+    public RefreshCookies(AppProperties props, Environment env) {
         this.secure = props.security().refresh().cookieSecure();
+        if (!secure && !env.acceptsProfiles(Profiles.of("dev", "test"))) {
+            throw new IllegalStateException(
+                    "app.security.refresh.cookie-secure (COOKIE_SECURE) must be true outside the dev and test profiles");
+        }
     }
 
     public String create(String rawToken, Duration maxAge) {

@@ -16,31 +16,33 @@ import { ProblemDetail } from '../../../core/models/problem-detail.model';
 import { ChipInputComponent } from '../../../shared/chip-input/chip-input';
 import {
   LIMITS,
-  PASSWORD_MAX_BYTES,
   errorMessage,
   maxBytesValidator,
   mustBeTrueValidator,
   matchValidator,
+  notBlankValidator,
   passwordStrengthValidator,
 } from '../../../shared/forms/form-errors';
 import { IconComponent } from '../../../shared/icon/icon';
 
 const GENERIC_ERROR = 'Si è verificato un errore. Riprova più tardi.';
 const INVALID_VALUE = 'Valore non valido.';
+const UNMAPPED_ERROR = 'Alcuni dati inseriti non sono validi. Controlla il modulo e riprova.';
 
 /** Creates the typed registration form. Exported to keep it testable. */
 export function createRegisterForm() {
   const required = [Validators.required];
+  const requiredText = [Validators.required, notBlankValidator];
   const form = new FormGroup(
     {
       role: new FormControl<UserRole>('CLIENTE', { nonNullable: true }),
       firstName: new FormControl('', {
         nonNullable: true,
-        validators: [...required, Validators.maxLength(LIMITS.name)],
+        validators: [...requiredText, Validators.maxLength(LIMITS.name)],
       }),
       lastName: new FormControl('', {
         nonNullable: true,
-        validators: [...required, Validators.maxLength(LIMITS.name)],
+        validators: [...requiredText, Validators.maxLength(LIMITS.name)],
       }),
       email: new FormControl('', {
         nonNullable: true,
@@ -52,22 +54,22 @@ export function createRegisterForm() {
           Validators.required,
           passwordStrengthValidator,
           Validators.maxLength(LIMITS.password),
-          maxBytesValidator(PASSWORD_MAX_BYTES),
+          maxBytesValidator(LIMITS.password),
         ],
       }),
       confirmPassword: new FormControl('', { nonNullable: true, validators: required }),
       chefProfile: new FormGroup({
         displayName: new FormControl('', {
           nonNullable: true,
-          validators: [...required, Validators.maxLength(LIMITS.displayName)],
+          validators: [...requiredText, Validators.maxLength(LIMITS.displayName)],
         }),
         city: new FormControl('', {
           nonNullable: true,
-          validators: [...required, Validators.maxLength(LIMITS.city)],
+          validators: [...requiredText, Validators.maxLength(LIMITS.city)],
         }),
         bio: new FormControl('', {
           nonNullable: true,
-          validators: [...required, Validators.maxLength(LIMITS.bio)],
+          validators: [...requiredText, Validators.maxLength(LIMITS.bio)],
         }),
         cuisines: new FormControl<string[]>([], {
           nonNullable: true,
@@ -90,7 +92,9 @@ export function findControl(
   form: ReturnType<typeof createRegisterForm>,
   field: string,
 ): AbstractControl | null {
-  return form.get(field.split('.'));
+  // Strip array indexes: "chefProfile.cuisines[0]" -> "chefProfile.cuisines".
+  const path = field.replace(/\[\d+\]/g, '');
+  return form.get(path.split('.'));
 }
 
 @Component({
@@ -105,6 +109,7 @@ export class RegisterPage {
   private readonly router = inject(Router);
 
   protected readonly form = createRegisterForm();
+  protected readonly limits = LIMITS;
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
 
@@ -179,7 +184,7 @@ export class RegisterPage {
     }
     if (err.status === 400) {
       const problem = err.error as ProblemDetail | null;
-      const unmapped: string[] = [];
+      let unmapped = false;
       for (const fieldError of problem?.errors ?? []) {
         const control = findControl(this.form, fieldError.field);
         if (control instanceof FormControl) {
@@ -187,11 +192,13 @@ export class RegisterPage {
           this.setServerError(control, INVALID_VALUE);
         } else {
           // Unknown field or a FormGroup (e.g. chefProfile): no inline slot, use the alert.
-          unmapped.push(fieldError.message);
+          unmapped = true;
         }
       }
-      if (unmapped.length || !problem?.errors?.length) {
-        this.submitError.set(unmapped.join(' ') || problem?.detail || GENERIC_ERROR);
+      if (unmapped) {
+        this.submitError.set(UNMAPPED_ERROR);
+      } else if (!problem?.errors?.length) {
+        this.submitError.set(problem?.detail || GENERIC_ERROR);
       }
       return;
     }

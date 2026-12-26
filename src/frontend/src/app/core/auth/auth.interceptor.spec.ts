@@ -99,7 +99,7 @@ describe('authInterceptor', () => {
     expect(auth.isAuthenticated()).toBe(false);
   });
 
-  it('refresh ok, retry 500: la sessione resta', () => {
+  it('refresh ok, retry 500: the session is kept', () => {
     login();
     const navigate = vi.mocked(router.navigate);
     let status = 0;
@@ -124,7 +124,7 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: router.url } });
   });
 
-  it.each(['/api/auth/login', '/api/auth/register', '/api/auth/refresh'])(
+  it.each(['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'])(
     'does not refresh/retry on 401 from %s',
     (url) => {
       let status = 0;
@@ -134,6 +134,60 @@ describe('authInterceptor', () => {
       expect(status).toBe(401);
     },
   );
+
+  it.each(['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'])(
+    'never attaches the Bearer token to %s',
+    (url) => {
+      login();
+      http.post(url, {}).subscribe();
+      const req = ctrl.expectOne(url);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    },
+  );
+
+  it('keeps the Bearer token on /api/users/me', () => {
+    login();
+    http.get('/api/users/me').subscribe();
+    const req = ctrl.expectOne('/api/users/me');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer old');
+    req.flush({});
+  });
+
+  it('the refresh request sent after a 401 carries no Authorization header', () => {
+    login();
+    http.get('/api/things').subscribe();
+    ctrl.expectOne('/api/things').flush({}, unauthorized);
+    const refresh = ctrl.expectOne('/api/auth/refresh');
+    expect(refresh.request.headers.has('Authorization')).toBe(false);
+    refresh.flush(authResponse('fresh'));
+    ctrl.expectOne('/api/things').flush({});
+  });
+
+  it.each([
+    [0, 'network error'],
+    [500, 'server error'],
+    [429, 'too many requests'],
+  ])('refresh failing with status %i (%s) keeps the session and propagates the error', (status) => {
+    login();
+    const navigate = vi.mocked(router.navigate);
+    let received = -1;
+    http.get('/api/things').subscribe({ error: (e) => (received = e.status) });
+    ctrl.expectOne('/api/things').flush({}, unauthorized);
+    ctrl.expectOne('/api/auth/refresh').flush({}, { status, statusText: 'Err' });
+    expect(received).toBe(status);
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('refresh failing with 403 clears the session', () => {
+    login();
+    http.get('/api/things').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/things').flush({}, unauthorized);
+    ctrl.expectOne('/api/auth/refresh').flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(vi.mocked(router.navigate)).toHaveBeenCalled();
+  });
 
   it('does not refresh on non-401 errors', () => {
     let status = 0;

@@ -57,6 +57,7 @@ class AuthServiceTest {
         when(refreshTokens.issueNewFamily(anyString(), any()))
                 .thenReturn(new RefreshTokenService.Issued("raw-refresh", Duration.ofDays(7)));
         loginAttempts = mock(LoginAttemptService.class);
+        when(loginAttempts.reserveAttempt(anyString())).thenReturn(LoginAttemptService.Reservation.allowed(1));
         service = new AuthService(users, encoder, accessTokens, refreshTokens, loginAttempts, TestFixtures.props());
     }
 
@@ -179,7 +180,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.login(login("wrong-password1"), null))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        verify(loginAttempts).recordFailure("u1");
+        verify(loginAttempts).recordFailure("u1", 1);
         verify(users, never()).save(any());
         verify(refreshTokens, never()).issueNewFamily(any(), any());
     }
@@ -199,6 +200,23 @@ class AuthServiceTest {
                 });
         verify(loginAttempts, never()).recordSuccess(any());
         verify(refreshTokens, never()).issueNewFamily(any(), any());
+    }
+
+    @Test
+    void deniedReservationReturns429WithoutComparingThePassword() {
+        User user = existingUser(VALID_PASSWORD);
+        when(users.findByEmail("mario@example.com")).thenReturn(Optional.of(user));
+        when(loginAttempts.reserveAttempt("u1"))
+                .thenReturn(LoginAttemptService.Reservation.denied(Duration.ofMinutes(3)));
+        org.mockito.Mockito.clearInvocations(encoder);
+
+        assertThatThrownBy(() -> service.login(login(VALID_PASSWORD), null))
+                .isInstanceOf(TooManyRequestsException.class)
+                .satisfies(e -> assertThat(((TooManyRequestsException) e).getRetryAfter())
+                        .isEqualTo(Duration.ofMinutes(3)));
+        verify(encoder, never()).matches(any(), any());
+        verify(loginAttempts, never()).recordSuccess(any());
+        verify(loginAttempts, never()).recordFailure(any(), org.mockito.ArgumentMatchers.anyInt());
     }
 
     @Test
@@ -233,6 +251,8 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.login(login(VALID_PASSWORD), null))
                 .isInstanceOf(AccountDisabledException.class)
                 .satisfies(e -> assertThat(((AccountDisabledException) e).getStatus().value()).isEqualTo(403));
+        verify(loginAttempts).resetAttempts("u1");
+        verify(loginAttempts, never()).recordSuccess(any());
     }
 
     @Test

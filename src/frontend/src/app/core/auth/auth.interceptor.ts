@@ -4,14 +4,13 @@ import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
-const PUBLIC_AUTH_URLS = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh'];
-
 function isApiRequest(req: HttpRequest<unknown>): boolean {
   return req.url.startsWith('/api/');
 }
 
-function isPublicAuthUrl(req: HttpRequest<unknown>): boolean {
-  return PUBLIC_AUTH_URLS.some((url) => req.url.startsWith(url));
+/** Auth endpoints (login, register, refresh, logout) never carry the access token. */
+function isAuthUrl(req: HttpRequest<unknown>): boolean {
+  return req.url.startsWith('/api/auth/');
 }
 
 function withToken(req: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
@@ -22,14 +21,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next: HttpHandlerFn) => 
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (!isApiRequest(req)) {
+  if (!isApiRequest(req) || isAuthUrl(req)) {
     return next(req);
   }
 
   return next(withToken(req, auth.accessToken())).pipe(
     catchError((error: unknown) => {
       const unauthorized = error instanceof HttpErrorResponse && error.status === 401;
-      if (!unauthorized || isPublicAuthUrl(req)) {
+      if (!unauthorized) {
         return throwError(() => error);
       }
       // One refresh attempt, then retry the original request once.
@@ -38,9 +37,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next: HttpHandlerFn) => 
         void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
       };
       return auth.refresh().pipe(
-        // Only a failed refresh ends the session here.
+        // Only a refresh rejected with 401/403 ends the session; transient errors
+        // (status 0, 5xx, 429) are propagated and the session is kept.
         catchError((refreshError: unknown) => {
-          endSession();
+          if (
+            refreshError instanceof HttpErrorResponse &&
+            (refreshError.status === 401 || refreshError.status === 403)
+          ) {
+            endSession();
+          }
           return throwError(() => refreshError);
         }),
         switchMap((res) =>

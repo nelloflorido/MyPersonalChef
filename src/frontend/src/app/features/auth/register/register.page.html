@@ -113,12 +113,12 @@
             inputId="cuisines"
             formControlName="cuisines"
             placeholder="Es. italiana, vegana"
-            [maxItems]="10"
-            [maxLength]="50"
+            [maxItems]="limits.cuisinesMaxItems"
+            [maxLength]="limits.cuisineMaxLength"
             [invalid]="!!error('chefProfile.cuisines', 'Tipi di cucina')"
             [describedBy]="error('chefProfile.cuisines', 'Tipi di cucina') ? 'cuisines-hint cuisines-error' : 'cuisines-hint'"
           />
-          <span class="field-hint" id="cuisines-hint">Premi Invio o virgola per aggiungere un tipo di cucina (massimo 10, 50 caratteri ciascuno).</span>
+          <span class="field-hint" id="cuisines-hint">Premi Invio o virgola per aggiungere un tipo di cucina (massimo {{ limits.cuisinesMaxItems }}, {{ limits.cuisineMaxLength }} caratteri ciascuno).</span>
           @if (error('chefProfile.cuisines', 'Tipi di cucina'); as message) {
             <span class="field-error" id="cuisines-error">{{ message }}</span>
           }
